@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  app1-otel-python:
+    build: ./app1-otel-python
+    ports:
+      - "8001:8001"
+    networks:
+      - monitoring
+
+  app2-prometheus-python:
+    build: ./app2-prometheus-python
+    ports:
+      - "8002:8002"
+    networks:
+      - monitoring
+
+  app3-otel-golang:
+    build: ./app3-otel-golang
+    ports:
+      - "8003:8003"
+    networks:
+      - monitoring
+
+  app4-prometheus-golang:
+    build: ./app4-prometheus-golang
+    ports:
+      - "8004:8004"
+    networks:
+      - monitoring
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - monitoring
+    depends_on:
+      - app1-otel-python
+      - app2-prometheus-python
+      - app3-otel-golang
+      - app4-prometheus-golang
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+
+networks:
+  monitoring:
+    driver: bridge
